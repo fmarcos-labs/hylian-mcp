@@ -15,6 +15,8 @@ RUN pnpm build
 FROM base AS production
 ENV NODE_ENV=production
 ENV MCP_TRANSPORT=http
+# Inside the container there is no other useful interface; the compose file publishes the port on 127.0.0.1 only.
+ENV MCP_HOST=0.0.0.0
 COPY --from=deps /app/node_modules ./node_modules
 COPY --from=build /app/dist ./dist
 COPY package.json ./

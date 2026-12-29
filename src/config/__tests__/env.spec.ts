@@ -15,6 +15,8 @@ describe('env validation', () => {
     vi.stubEnv('NODE_ENV', undefined);
     vi.stubEnv('MCP_TRANSPORT', undefined);
     vi.stubEnv('PORT', undefined);
+    vi.stubEnv('MCP_HOST', undefined);
+    vi.stubEnv('MCP_AUTH_TOKEN', undefined);
     vi.stubEnv('LOG_LEVEL', undefined);
     vi.stubEnv('SUPABASE_URL', undefined);
     vi.stubEnv('SUPABASE_SERVICE_KEY', undefined);
@@ -30,6 +32,8 @@ describe('env validation', () => {
       nodeEnv: 'development',
       transport: 'stdio',
       port: 3000,
+      host: '127.0.0.1',
+      authToken: undefined,
       logLevel: 'info',
       supabaseUrl: undefined,
       supabaseServiceKey: undefined,
@@ -39,6 +43,34 @@ describe('env validation', () => {
       cronEnabled: false,
       xdgDataHome: undefined,
     });
+  });
+
+  it.each([
+    ['missing', undefined],
+    ['empty', ''],
+    ['too short', 'x'.repeat(31)],
+  ])('refuses to start over http with a token %s', async (_label, token) => {
+    vi.stubEnv('MCP_TRANSPORT', 'http');
+    vi.stubEnv('MCP_AUTH_TOKEN', token);
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    vi.spyOn(process, 'exit').mockImplementation(() => {
+      throw new Error('exit');
+    });
+
+    await expect(loadEnv()).rejects.toThrow('exit');
+    expect(console.error).toHaveBeenCalledWith(
+      'Config validation error:',
+      expect.stringContaining('MCP_AUTH_TOKEN'),
+    );
+  });
+
+  it('accepts http with a token of the minimum length', async () => {
+    vi.stubEnv('MCP_TRANSPORT', 'http');
+    vi.stubEnv('MCP_AUTH_TOKEN', 'x'.repeat(32));
+
+    const { env } = await loadEnv();
+
+    expect(env.authToken).toHaveLength(32);
   });
 
   it('coerces PORT to number', async () => {

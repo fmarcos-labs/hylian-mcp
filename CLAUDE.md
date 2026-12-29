@@ -33,7 +33,7 @@ pnpm test -- greet    # vitest run filtered (single file or test name)
 pnpm test:cov         # vitest run --coverage
 ```
 
-CI (`.github/workflows/ci.yml`) runs `install --frozen-lockfile` → `lint` → `build` → `test` on push/PR to main/master. Deploy (`.github/workflows/deploy.yml`) runs on the Mac Mini's self-hosted runner (`fmarcos-labs`) when CI succeeds on a push to master: `git pull --ff-only` in `~/apps/hylian-mcp` → Supabase up → every migration → `docker build -t hylian-mcp:local` → stdio boot check (it does not touch Supabase or Steam); Claude Code there launches that image (README → Desarrollo → Deploy en el Mac Mini; why: `docs/decisions/DECISION_DEPLOY_MAC_MINI.md`). Pre-commit (Husky) runs `eslint --fix` + `prettier --write` on staged files only. `npm pack` runs `prepack` (= `pnpm build`); never `npm publish` without the owner.
+CI (`.github/workflows/ci.yml`) runs `install --frozen-lockfile` → `lint` → `build` → `test` on push/PR to main/master. Deploy (`.github/workflows/deploy.yml`) runs on the Mac Mini's self-hosted runner (`fmarcos-labs`) when CI succeeds on a push to master: `git pull --ff-only` in `~/apps/hylian-mcp` → Supabase up → every migration → `docker build -t hylian-mcp:local` → stdio boot check (it does not touch Supabase or Steam) → `deploy/docker-compose.yml` up, the single server every Claude session connects to (README → Desarrollo → Deploy en el Mac Mini; why: `docs/decisions/DECISION_DEPLOY_MAC_MINI.md`). Pre-commit (Husky) runs `eslint --fix` + `prettier --write` on staged files only. `npm pack` runs `prepack` (= `pnpm build`); never `npm publish` without the owner.
 
 ## Architecture
 
@@ -46,6 +46,7 @@ src/
 ├── db/                  schema.sql (SSOT) + migrations/, supabase client, one *.repository.ts per aggregate
 ├── providers/           GameProvider port: SteamProvider (Store API), ManualProvider, GameProviderService
 ├── services/            use cases: library-sync, game-lookup, profile/ (taste profile), recommend/, steam/ (Web + Store clients), container.ts (lazy DI)
+├── http/                Streamable HTTP edge: stateless app, Bearer auth, body limit, /healthz
 ├── jobs/                node-cron jobs: daily-sync (04:00), weekly-backup (Sun 03:00)
 ├── tools/               MCP tools (LLM-callable). One *.tool.ts per tool + index aggregator
 ├── resources/           MCP resources (read-only data exposed to LLMs)
@@ -85,6 +86,7 @@ To add a tool: create the file, register it in `src/tools/index.ts`, add a spec 
 | `@resources/*` | `src/resources/*` |
 | `@prompts/*`   | `src/prompts/*`   |
 | `@examples/*`  | `src/examples/*`  |
+| `@http/*`      | `src/http/*`      |
 
 Always use an alias to import across alias roots (`@services/*` from `src/tools/`); inside one alias root, relative paths are the convention (`./steam/index.js`, `../errors.js` within `src/services/**`).
 
@@ -98,7 +100,7 @@ Always use an alias to import across alias roots (`@services/*` from `src/tools/
 
 **Cron must not keep the process alive or write to stdout.** In stdio mode the process must exit when the client closes stdin: every `cron.schedule` passes `unref: true`. node-cron's default logger uses `console.info/debug` (stdout) — always pass `logger: cronLogger`.
 
-**HTTP transport has no automated tests.** Unit tests use `InMemoryTransport` from the MCP SDK. The Streamable HTTP path in `main.ts` was verified manually with curl only, and it has no authentication.
+**HTTP transport is stateless, on purpose.** `src/http/` creates one MCP server per request, so one process serves every client; never go back to a shared transport or a session map (`docs/decisions/DECISION_TRANSPORTE_HTTP.md`). `MCP_AUTH_TOKEN` is mandatory in http mode. Its specs (`src/http/__tests__/`) bind a real port on 127.0.0.1.
 
 **`pnpm-workspace.yaml` is not a monorepo.** It only holds `allowBuilds: esbuild: true` — pnpm 12 reads the build-script allowlist from there; deleting it breaks `pnpm install` (see `docs/decisions/DECISION_FASE0_DESVIOS.md`). Don't add packages to it.
 

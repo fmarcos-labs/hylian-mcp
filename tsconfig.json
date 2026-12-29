@@ -16,7 +16,8 @@
       "@db/*": ["src/db/*"],
       "@services/*": ["src/services/*"],
       "@jobs/*": ["src/jobs/*"],
-      "@providers/*": ["src/providers/*"]
+      "@providers/*": ["src/providers/*"],
+      "@http/*": ["src/http/*"]
     },
     "strict": true,
     "esModuleInterop": true,

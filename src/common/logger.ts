@@ -1,5 +1,6 @@
 import pino from 'pino';
 import { env } from '@config/env.js';
+import { LOGGER_REDACT } from './redact.js';
 
 // CRITICAL: In stdio mode, stdout is the MCP protocol channel.
 // ALL logging MUST go to stderr (file descriptor 2) to avoid
@@ -8,6 +9,7 @@ import { env } from '@config/env.js';
 export const logger = pino(
   {
     level: env.logLevel,
+    redact: { paths: [...LOGGER_REDACT.paths], censor: LOGGER_REDACT.censor },
     ...(env.nodeEnv !== 'production' && {
       transport: {
         target: 'pino-pretty',

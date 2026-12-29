@@ -14,6 +14,7 @@ export default defineConfig({
       '@services': path.resolve(__dirname, 'src/services'),
       '@jobs': path.resolve(__dirname, 'src/jobs'),
       '@providers': path.resolve(__dirname, 'src/providers'),
+      '@http': path.resolve(__dirname, 'src/http'),
     },
   },
   test: {

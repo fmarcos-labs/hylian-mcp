@@ -55,6 +55,8 @@ Cuando el paquete se publique en npm, el comando de arranque será `npx -y @fmar
 | `MCP_CRON_ENABLED`     | no          | `true` monta los jobs también en desarrollo                        |
 | `MCP_TRANSPORT`        | no          | `stdio` (default) o `http`                                         |
 | `PORT`                 | no          | Puerto del transporte `http` (default 3000)                        |
+| `MCP_HOST`             | no          | Interfaz del transporte `http` (default `127.0.0.1`)               |
+| `MCP_AUTH_TOKEN`       | con `http`  | Clave de acceso, 32 caracteres o más; sin ella `http` no arranca   |
 | `LOG_LEVEL`            | no          | `trace`…`fatal`, `silent` (default `info`; logs a stderr)          |
 | `XDG_DATA_HOME`        | no          | Cambia dónde van los backups (ver abajo)                           |
 
@@ -84,22 +86,22 @@ STEAM_ID=76561198000000000
 | `recommend_purchase` | Recomienda compras según tu perfil; consulta la Steam Store                          |
 | `rank_games`         | Ordena una lista que traés (ports VR, emuladores…) según tu perfil                   |
 
-Jobs (solo con `NODE_ENV=production` o `MCP_CRON_ENABLED=true`, y mientras el cliente MCP tenga el server abierto):
+Jobs (solo con `NODE_ENV=production` o `MCP_CRON_ENABLED=true`, y mientras el server esté abierto):
 sync diario a las 04:00 y backup de reseñas los domingos a las 03:00 en
 `~/.hylian-mcp/backups/reviews-AAAA-MM-DD.json` (o `$XDG_DATA_HOME/hylian-mcp/backups/`), últimos 12.
 
 ## Troubleshooting
 
-| Síntoma                                                                                       | Causa y arreglo                                                                                                                                                                                      |
-| --------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `Config validation error: SUPABASE_URL: Invalid url` y el server no arranca                   | La URL debe ser la del proyecto (`https://<ref>.supabase.co`), con protocolo y sin `/rest/v1`. Copiala de _Project Settings → API_.                                                                  |
-| `Steam error: Steam rejected the request (HTTP 403): check STEAM_API_KEY`                     | Key inválida, revocada o rotada. Generá otra en steamcommunity.com/dev/apikey y actualizá `STEAM_API_KEY`. Si es de formato (`must be 32 hex characters`), revisá que no tenga espacios ni comillas. |
-| `Steam returned no library data: the profile game details are private…`                       | Steam → Perfil → _Edit Profile_ → _Privacy Settings_ → _Game details_: **Public**. O `STEAM_ID` pertenece a otra cuenta.                                                                             |
-| `Database error (…): Could not find the table 'public.games' in the schema cache`             | `schema.sql` no se ejecutó en ese proyecto. Corrélo en el SQL Editor. Si dice `column reviews.deleted_at does not exist`, aplicá `migrations/0002_reviews_soft_delete.sql`.                          |
-| `Config validation error: USER_ID: Invalid uuid` o `Missing environment variable(s): USER_ID` | `USER_ID` debe ser un UUID. Generá uno y **no lo cambies**: cambiarlo deja tu biblioteca y reseñas viejas bajo el id anterior.                                                                       |
-| `MCP_TRANSPORT: Invalid enum value. Expected 'stdio' \| 'http'`, o el cliente no conecta      | Valores válidos: `stdio` / `http`. Los clientes locales (Claude Code, Cursor) usan `stdio`: no definas `MCP_TRANSPORT=http` salvo que el cliente apunte a `http://localhost:<PORT>/mcp`.             |
-| Aparecen `greet`, `summarize` o `server-info`                                                 | Falta `NODE_ENV=production` en la config del cliente.                                                                                                                                                |
-| `recommend_purchase` devuelve pocos resultados o `HTTP 429`                                   | La Steam Store no es una API oficial y limita el ritmo: reintentá en unos minutos. Los tags de tus reseñas rinden más si se parecen a los géneros de Steam (`rpg`, `platformer`, `souls-like`).      |
+| Síntoma                                                                                       | Causa y arreglo                                                                                                                                                                                       |
+| --------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Config validation error: SUPABASE_URL: Invalid url` y el server no arranca                   | La URL debe ser la del proyecto (`https://<ref>.supabase.co`), con protocolo y sin `/rest/v1`. Copiala de _Project Settings → API_.                                                                   |
+| `Steam error: Steam rejected the request (HTTP 403): check STEAM_API_KEY`                     | Key inválida, revocada o rotada. Generá otra en steamcommunity.com/dev/apikey y actualizá `STEAM_API_KEY`. Si es de formato (`must be 32 hex characters`), revisá que no tenga espacios ni comillas.  |
+| `Steam returned no library data: the profile game details are private…`                       | Steam → Perfil → _Edit Profile_ → _Privacy Settings_ → _Game details_: **Public**. O `STEAM_ID` pertenece a otra cuenta.                                                                              |
+| `Database error (…): Could not find the table 'public.games' in the schema cache`             | `schema.sql` no se ejecutó en ese proyecto. Corrélo en el SQL Editor. Si dice `column reviews.deleted_at does not exist`, aplicá `migrations/0002_reviews_soft_delete.sql`.                           |
+| `Config validation error: USER_ID: Invalid uuid` o `Missing environment variable(s): USER_ID` | `USER_ID` debe ser un UUID. Generá uno y **no lo cambies**: cambiarlo deja tu biblioteca y reseñas viejas bajo el id anterior.                                                                        |
+| `MCP_TRANSPORT: Invalid enum value. Expected 'stdio' \| 'http'`, o el cliente no conecta      | Valores válidos: `stdio` / `http`. Los clientes locales (Claude Code, Cursor) usan `stdio`: no definas `MCP_TRANSPORT=http` salvo que el cliente apunte a `http://localhost:<PORT>/mcp` con su token. |
+| Aparecen `greet`, `summarize` o `server-info`                                                 | Falta `NODE_ENV=production` en la config del cliente.                                                                                                                                                 |
+| `recommend_purchase` devuelve pocos resultados o `HTTP 429`                                   | La Steam Store no es una API oficial y limita el ritmo: reintentá en unos minutos. Los tags de tus reseñas rinden más si se parecen a los géneros de Steam (`rpg`, `platformer`, `souls-like`).       |
 
 Los logs van a stderr (stdout es el canal MCP); `LOG_LEVEL` ajusta el detalle.
 
@@ -132,29 +134,23 @@ paso 1).
 un push a `master`, el runner actualiza el clon `~/apps/hylian-mcp`, levanta Supabase, aplica las migraciones y
 construye `hylian-mcp:local` (el build usa `DOCKER_CONFIG=~/.docker-despliegue`, sin el `credsStore: desktop` que cuelga sin sesión gráfica; lo crea el deploy de grafo-tareas). El `.env` de ese clon lo crea uno a mano (no está en el repo) y difiere del de
 desarrollo en dos líneas: dentro de Docker `127.0.0.1` es el propio contenedor, así que la base se alcanza por el
-host, y la imagen trae `http` por defecto.
+host, y el servidor pide una clave (`openssl rand -hex 32`).
 
 ```bash
 SUPABASE_URL=http://host.docker.internal:54321
-MCP_TRANSPORT=stdio
+MCP_AUTH_TOKEN=<clave>
 ```
 
-Claude Code del Mac lanza la imagen (registro único; Docker con ruta absoluta porque el PATH de Claude Code puede
-no incluirlo, y `TZ` para que el backup y el cron usen la hora local):
+El último paso del deploy levanta `deploy/docker-compose.yml`: **un solo servidor** para todas las sesiones, en
+`127.0.0.1:3014`, que también corre los jobs. Se publica en
+la tailnet una vez, a mano: `tailscale serve --bg --https=8447 http://127.0.0.1:3014`.
+
+Cualquier equipo de la tailnet se conecta por URL, sin abrir copias
+([por qué](docs/decisions/DECISION_TRANSPORTE_HTTP.md)):
 
 ```bash
-claude mcp add --scope user hylian-mcp -- "$(command -v docker)" run -i --rm \
-  --env-file ~/apps/hylian-mcp/.env -e TZ=America/Santiago \
-  -v ~/.hylian-mcp:/home/appuser/.hylian-mcp hylian-mcp:local
-```
-
-Desde otra máquina (el PC) se usa el mismo server y la misma base, por SSH (Tailscale): el stdio viaja por la sesión
-y el PC no necesita alcanzar Supabase. Rutas absolutas del Mac, porque el comando corre allá.
-
-```bash
-claude mcp add --scope user hylian-mcp -- ssh -o BatchMode=yes mac-mini \
-  /usr/local/bin/docker run -i --rm --env-file /Users/<usuario>/apps/hylian-mcp/.env -e TZ=America/Santiago \
-  -v /Users/<usuario>/.hylian-mcp:/home/appuser/.hylian-mcp hylian-mcp:local
+claude mcp add --scope user --transport http hylian-mcp https://<mac>.<tailnet>.ts.net:8447/mcp \
+  --header "Authorization: Bearer <MCP_AUTH_TOKEN>"
 ```
 
 - [`docs/_CONCEPTO.md`](docs/_CONCEPTO.md) — especificación: dominio, schema, stack.

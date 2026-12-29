@@ -16,12 +16,12 @@ Fecha: 2026-10-29
 - **Deploy por push** (`.github/workflows/deploy.yml`), pedido el 2026-10-29: "hacer commits acá, y que después de
   yo pushear automáticamente debería deployarse". Usa el runner self-hosted de `fmarcos-labs` que ya deploya otros
   repos; por eso el repo vive en esa org (y `package.json` apunta ahí). Corre solo si CI pasó.
-- **Imagen Docker en vez de npm**: Claude Code del Mac lanza `hylian-mcp:local` por stdio. El paquete npm sigue sin
-  publicarse; el `bin` y `prepack` quedan como estaban.
-
-- **Una sola base, la del Mac** (2026-11-01): el PC registra el server con `ssh mac-mini docker run …` en vez de
-  apuntar su `.env` al Supabase del Mac por Tailscale. Mismo resultado sin que el PC dependa de alcanzar la base, y
-  el PC usa siempre la imagen deployada. El Supabase local del PC queda solo para desarrollo.
+- **Imagen Docker en vez de npm**: el Mac corre `hylian-mcp:local`. El paquete npm sigue sin publicarse; el `bin` y
+  `prepack` quedan como estaban.
+- **Una sola base, la del Mac** (2026-11-01): el PC usa el server del Mac en vez de apuntar su `.env` a ese Supabase. El
+  PC no depende de alcanzar la base y usa siempre la imagen deployada. El Supabase local del PC queda solo para desarrollo.
+- **Un solo servidor HTTP** (2026-12-29): el PC y el Mac se conectan por URL. Antes cada sesión abría su copia por stdio, y
+  el PC lo hacía por `ssh`: esa forma ya no se usa. Por qué: `DECISION_TRANSPORTE_HTTP.md`.
 
 ## Qué queda abierto
 

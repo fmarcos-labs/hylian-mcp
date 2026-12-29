@@ -5,6 +5,8 @@ export const ENV_KEYS = {
   NODE_ENV: 'NODE_ENV',
   MCP_TRANSPORT: 'MCP_TRANSPORT',
   PORT: 'PORT',
+  MCP_HOST: 'MCP_HOST',
+  MCP_AUTH_TOKEN: 'MCP_AUTH_TOKEN',
   LOG_LEVEL: 'LOG_LEVEL',
   SUPABASE_URL: 'SUPABASE_URL',
   SUPABASE_SERVICE_KEY: 'SUPABASE_SERVICE_KEY',
@@ -35,6 +37,8 @@ export const LOG_LEVELS = [
 export const DEFAULT_TRANSPORT = TRANSPORT_STDIO;
 export const DEFAULT_NODE_ENV = 'development';
 export const DEFAULT_PORT = 3000;
+export const DEFAULT_HOST = '127.0.0.1';
+export const MIN_AUTH_TOKEN_LENGTH = 32;
 export const DEFAULT_LOG_LEVEL = 'info';
 
 export const STEAM_API_KEY_PATTERN = /^[0-9a-fA-F]{32}$/;

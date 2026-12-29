@@ -23,6 +23,7 @@ jobs:
           APP_DIR="$HOME/apps/hylian-mcp"
           echo "APP_DIR=$APP_DIR" >> "$GITHUB_ENV"
           test -f "$APP_DIR/.env" || { echo "falta $APP_DIR/.env"; exit 1; }
+          grep -qE '^MCP_AUTH_TOKEN=.{32,}' "$APP_DIR/.env" || { echo "falta MCP_AUTH_TOKEN (32+) en $APP_DIR/.env"; exit 1; }
       # APP_DIR es un clon: Claude Code lanza la imagen con su .env y supabase/ vive ahí.
       # --ff-only falla si alguien editó a mano en el host, en vez de pisarlo. Si llegó un push más nuevo,
       # HEAD lo incluye y este deploy instala ese: basta con que DEPLOY_SHA esté en la historia.
@@ -62,3 +63,10 @@ jobs:
           docker run --rm -i --env-file "$APP_DIR/.env" -e MCP_TRANSPORT=stdio hylian-mcp:local < /dev/null > smoke.log 2>&1 \
             || { cat smoke.log; exit 1; }
           grep 'MCP server running via stdio' smoke.log || { cat smoke.log; exit 1; }
+      # Recrea el servicio con la imagen nueva: es la única copia, y la única que corre el sync y el respaldo.
+      - name: Servicio arriba
+        run: |
+          export DOCKER_CONFIG="$HOME/.docker-despliegue"
+          docker compose -f "$APP_DIR/deploy/docker-compose.yml" up -d --wait --wait-timeout 90
+          CODE=$(curl -s -o /dev/null -w '%{http_code}' -X POST -H 'Authorization: Bearer basura' http://127.0.0.1:3014/mcp)
+          test "$CODE" = 401 || { echo "con un token inventado respondió $CODE, se esperaba 401"; exit 1; }

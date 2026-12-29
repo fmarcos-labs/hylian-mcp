@@ -40,8 +40,8 @@
       "pending_owner": ["npm publish"]
     },
     "FASE_4": {
-      "status": "pending",
-      "tasks": 0,
+      "status": "in_progress",
+      "tasks": 2,
       "total": 5,
       "name": "Un solo servidor (HTTP), reloj una vez"
     }
