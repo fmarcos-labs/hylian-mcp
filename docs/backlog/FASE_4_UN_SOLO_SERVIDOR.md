@@ -53,7 +53,7 @@ Ninguno.
       anterior: 19 clientes, 18 rechazados. Con el nuevo: 19 de 19.
 - [x] **Tarea 2** · token (D3), con test de 401 y de 200.
 - [x] **Tarea 3** · servicio en `deploy/docker-compose.yml`, `tailscale serve --https=8447` y el paso «Servicio arriba» del deploy.
-- [x] **Tarea 4** · clientes: el PC se conecta a `:8447/mcp` y el Mac a `127.0.0.1:3014/mcp`. Queda poner la URL en el nodo
+- [x] **Tarea 4** · clientes: el PC se conecta a `:8447/mcp` y el Mac a `127.0.0.1:3014/mcp`. La URL está en el nodo
       «hylian-mcp» del grafo (Mis máquinas → Mac Mini).
 - [x] **Tarea 5** · README y `docs/decisions/DECISION_DEPLOY_MAC_MINI.md`: stdio queda solo para desarrollo local.
 
