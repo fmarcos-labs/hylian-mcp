@@ -2,7 +2,7 @@
 
 **Destraba**: que abrir 5 sesiones de Claude no levante 5 copias de hylian-mcp en el Mac Mini, ni corra 5 veces la
 sincronización diaria y el respaldo semanal.
-**Estado**: rama `feat/un-solo-servidor`, código y pruebas listos (2026-12-29); falta publicar
+**Estado**: publicada el 2026-12-29 (`a241d31`); falta ver una noche de `daily-sync`
 **Tipo**: infra
 **Dependencias**: ninguna
 **Fuente**: Freddy, 2026-11-14: «¿no es solo un MCP como singleton que responde a cualquier agente?… puedo tener miles de
@@ -45,31 +45,23 @@ cliente. Sin token la respuesta es 401, y eso se prueba mandando basura (§12).
 
 ## Abierto
 
-- **2026-12-29 · Arreglo puente, sin tocar código.** Había 19 copias encendidas, una por sesión de Claude, y ninguna usada.
-  - El PC registra hylian-mcp detrás de `~/bin/mcp-perezoso` (`~/.local/bin/hylian-mcp-wrapper`): la copia se abre en la
-    primera llamada y se cierra con la sesión.
-  - En el Mac Mini, el contenedor fijo `hylian-mcp-reloj` (stdio, sin puerto) corre `daily-sync` y `weekly-backup`. Antes
-    dependían de que hubiera una sesión abierta: falta el respaldo del 2026-12-20.
-  - El deploy no recrea `hylian-mcp-reloj`: tras publicar una imagen nueva hay que recrearlo a mano.
-  - Al publicar esta FASE se retiran los dos: el wrapper del PC y `hylian-mcp-reloj`. Si el reloj queda encendido junto al
-    servicio, la sincronización y el respaldo corren dos veces.
+Ninguno.
 
 ## Tareas
 
 - [x] **Tarea 1** · `src/http/` sin estado (D2). Test con dos clientes simultáneos que listan tools. En rojo con el código
       anterior: 19 clientes, 18 rechazados. Con el nuevo: 19 de 19.
 - [x] **Tarea 2** · token (D3), con test de 401 y de 200.
-- [ ] **Tarea 3** · `deploy/docker-compose.yml` y el paso «Servicio arriba» del workflow: escritos. Falta en el Mac Mini:
-      `MCP_AUTH_TOKEN` en el `.env` (antes del push), `tailscale serve --https=8447` y retirar `hylian-mcp-reloj`.
-- [ ] **Tarea 4** · cliente: `~/.claude.json` del ThinkPad pasa a HTTP. El nodo «hylian-mcp» del grafo (Mis máquinas →
-      Mac Mini) dice la URL.
-- [ ] **Tarea 5** · README y `docs/decisions/DECISION_DEPLOY_MAC_MINI.md`: stdio queda solo para desarrollo local.
+- [x] **Tarea 3** · servicio en `deploy/docker-compose.yml`, `tailscale serve --https=8447` y el paso «Servicio arriba» del deploy.
+- [x] **Tarea 4** · clientes: el PC se conecta a `:8447/mcp` y el Mac a `127.0.0.1:3014/mcp`. Queda poner la URL en el nodo
+      «hylian-mcp» del grafo (Mis máquinas → Mac Mini).
+- [x] **Tarea 5** · README y `docs/decisions/DECISION_DEPLOY_MAC_MINI.md`: stdio queda solo para desarrollo local.
 
 ## Criterios de Aceptación
 
-- [ ] 1 · Con 3 sesiones de Claude abiertas, `docker ps` en el Mac Mini muestra **un** contenedor de hylian-mcp.
+- [x] 1 · Con 3 sesiones de Claude abiertas, `docker ps` en el Mac Mini muestra **un** contenedor de hylian-mcp. Comprobado con 19 clientes a la vez.
 - [ ] 2 · En un día, el log muestra `daily-sync` **una** vez.
-- [ ] 3 · Sin token: 401; con token basura: 401.
+- [x] 3 · Sin token: 401; con token basura: 401. Comprobado en `:8447` el 2026-12-29.
 
 ## QA
 
